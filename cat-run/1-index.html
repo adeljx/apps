@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#122a52" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Cat Run" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <title>Cat Run</title>
+    <style>
+      :root {
+        --gold: #f0c060;
+        --gold-soft: #f7d97a;
+        --turq: #2fa8a0;
+        --deep: #122a52;
+        --sand: #e8c391;
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #122a52;
+        font-family: "Segoe UI", Tahoma, "Noto Naskh Arabic", "Arial", sans-serif;
+        color: #fff8e6;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+        touch-action: none;
+      }
+      #game {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      /* ---------- HUD ---------- */
+      #hud {
+        position: fixed;
+        top: max(20px, env(safe-area-inset-top));
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        padding: 0 18px;
+        pointer-events: none;
+        z-index: 5;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+      }
+      .stat {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+      }
+      .stat .label {
+        font-size: 11px;
+        letter-spacing: 2px;
+        opacity: 0.75;
+        text-transform: uppercase;
+      }
+      .stat .value {
+        font-size: 30px;
+        font-weight: 700;
+        color: var(--gold-soft);
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+      #best-wrap .value { font-size: 20px; color: #fff3d0; opacity: 0.9; }
+      .controls {
+        display: flex;
+        gap: 8px;
+        pointer-events: none;
+      }
+      .hbtn {
+        pointer-events: auto;
+        background: rgba(18, 42, 82, 0.35);
+        border: 1px solid rgba(240, 192, 96, 0.45);
+        color: var(--gold-soft);
+        border-radius: 10px;
+        width: 38px;
+        height: 38px;
+        font-size: 16px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .hbtn.wide { width: auto; min-width: 120px; height: 42px; padding: 0 18px; font-size: 14px; font-weight: 700; }
+
+      /* ---------- panels: pause and settings ---------- */
+      .panel {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        min-width: 270px;
+        padding: 18px 20px 16px;
+        border-radius: 16px;
+        background: rgba(14, 20, 34, 0.93);
+        border: 1px solid rgba(240, 192, 96, 0.55);
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+        color: #fff3d6;
+        z-index: 30;
+        display: none;
+        flex-direction: column;
+        gap: 14px;
+        text-align: center;
+      }
+      .panel.show { display: flex; }
+      .panel-title {
+        font-size: 16px;
+        font-weight: 800;
+        letter-spacing: 1px;
+        color: var(--gold-soft);
+      }
+      .panel .row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+        justify-content: space-between;
+      }
+      .panel .row span { opacity: 0.85; white-space: nowrap; }
+      .panel .row b {
+        min-width: 28px;
+        text-align: end;
+        color: var(--gold-soft);
+        font-variant-numeric: tabular-nums;
+      }
+      .panel input[type="range"] { flex: 1; min-width: 90px; accent-color: #f0c060; }
+      .panel input[type="checkbox"] { width: 18px; height: 18px; accent-color: #f0c060; }
+
+      /* ---------- overlay ---------- */
+      #overlay {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        text-align: center;
+        padding: 24px;
+        background: radial-gradient(circle at 50% 45%, rgba(18, 42, 82, 0.55), rgba(18, 20, 40, 0.78));
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease;
+        z-index: 10;
+      }
+      #overlay.show { opacity: 1; }
+      #overlay-title {
+        font-size: clamp(28px, 7vw, 46px);
+        font-weight: 800;
+        color: var(--gold-soft);
+        text-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+        margin-bottom: 4px;
+      }
+      #overlay-body .sub {
+        font-size: clamp(13px, 3.4vw, 17px);
+        opacity: 0.92;
+        line-height: 1.7;
+        max-width: 32ch;
+        margin: 0 auto;
+      }
+      #overlay-body .big {
+        font-size: clamp(42px, 13vw, 72px);
+        font-weight: 800;
+        color: #fff;
+        line-height: 1.05;
+        font-variant-numeric: tabular-nums;
+      }
+      #overlay-body .keys {
+        margin-top: 16px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+        align-items: center;
+        font-size: 13px;
+        opacity: 0.9;
+      }
+      #overlay-body .keys span {
+        background: rgba(240, 192, 96, 0.16);
+        border: 1px solid rgba(240, 192, 96, 0.5);
+        border-radius: 8px;
+        padding: 5px 10px;
+        font-weight: 600;
+        color: var(--gold-soft);
+      }
+      #overlay-body .controls {
+        margin-top: 16px;
+        font-size: clamp(13px, 3.2vw, 15px);
+        color: var(--gold-soft);
+        opacity: 0.95;
+        letter-spacing: 0.3px;
+        text-align: center;
+        line-height: 1.6;
+      }
+      .hint-line {
+        margin-top: 18px;
+        font-size: clamp(13px, 3.4vw, 16px);
+        color: #ffeec4;
+        animation: pulse 1.8s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        0%, 100% { opacity: 0.55; }
+        50% { opacity: 1; }
+      }
+
+      /* ---------- shop ---------- */
+      #overlay .line {
+        font-size: clamp(12px, 3.2vw, 15px);
+        opacity: 0.9;
+        margin: 6px 0 2px;
+      }
+      #overlay .line b { color: var(--gold-soft); }
+      #overlay .shop {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+        margin: 10px 0 2px;
+        pointer-events: auto;
+      }
+      #overlay .skin {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 11px;
+        border-radius: 12px;
+        border: 1px solid rgba(240, 192, 96, 0.4);
+        background: rgba(18, 42, 82, 0.55);
+        color: #fff8e6;
+        font-family: inherit;
+        font-size: clamp(11px, 2.9vw, 14px);
+        cursor: pointer;
+      }
+      #overlay .skin.on {
+        border-color: var(--gold-soft);
+        box-shadow: 0 0 0 1px rgba(247, 217, 122, 0.5) inset;
+        background: rgba(240, 192, 96, 0.18);
+      }
+      #overlay .skin.off { opacity: 0.45; cursor: default; }
+      #overlay .swatch {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 1px solid rgba(240, 192, 96, 0.7);
+        display: inline-block;
+      }
+      #overlay .sprice { color: var(--gold-soft); font-weight: 700; }
+
+      /* death screen: the run's score beside the best, a one-click restart and
+         the bar toward the next look */
+      #overlay .finalrow {
+        display: flex;
+        gap: 38px;
+        justify-content: center;
+        align-items: flex-end;
+        margin: 4px 0 2px;
+      }
+      #overlay .finalcell {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1px;
+      }
+      #overlay .flabel {
+        font-size: clamp(11px, 3vw, 13px);
+        letter-spacing: 1px;
+        opacity: 0.72;
+      }
+      #overlay .fnum {
+        font-size: clamp(38px, 11vw, 64px);
+        font-weight: 800;
+        color: #fff;
+        line-height: 1.05;
+        font-variant-numeric: tabular-nums;
+      }
+      #overlay .fnum.gold {
+        font-size: clamp(26px, 7.6vw, 44px);
+        color: var(--gold-soft);
+      }
+      #overlay .record {
+        font-size: clamp(12px, 3.2vw, 15px);
+        font-weight: 700;
+        color: var(--gold-soft);
+        margin-top: 2px;
+      }
+      #overlay .again {
+        pointer-events: auto;
+        margin: 12px 0 2px;
+        padding: 11px 26px;
+        border-radius: 12px;
+        border: 1px solid var(--gold-soft);
+        background: rgba(240, 192, 96, 0.2);
+        color: var(--gold-soft);
+        font-family: inherit;
+        font-size: clamp(15px, 4vw, 18px);
+        font-weight: 800;
+        cursor: pointer;
+      }
+      #overlay .again:active { background: rgba(240, 192, 96, 0.34); }
+
+      .stat .sub {
+        font-size: 11px;
+        opacity: 0.62;
+        letter-spacing: 0.5px;
+        margin-top: 1px;
+      }
+      #coins {
+        font-size: 13px;
+        opacity: 0.95;
+        color: var(--gold-soft);
+        font-weight: 700;
+        margin-top: 2px;
+      }
+      #mission {
+        font-size: 12px;
+        margin-top: 3px;
+        color: #ffe9b8;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+        opacity: 0.9;
+      }
+      #mission.done { color: #9fe8b0; }
+      #overlay .mission {
+        margin-top: 4px;
+        padding: 8px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(240, 192, 96, 0.45);
+        background: rgba(10, 16, 30, 0.45);
+        font-size: 13px;
+        line-height: 1.7;
+      }
+      #overlay .mission b { color: var(--gold-soft); }
+      #overlay .mission .mbar {
+        height: 5px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.18);
+        overflow: hidden;
+        margin-top: 6px;
+      }
+      #overlay .mission .mbar i {
+        display: block;
+        height: 100%;
+        background: #ffd978;
+        border-radius: 3px;
+      }
+      #overlay .mission.done { border-color: rgba(120, 220, 150, 0.7); color: #b8f0c6; }
+      #toast {
+        position: fixed;
+        left: 50%;
+        bottom: 84px;
+        transform: translate(-50%, 12px);
+        padding: 10px 16px;
+        border-radius: 12px;
+        background: rgba(12, 30, 18, 0.92);
+        border: 1px solid rgba(120, 220, 150, 0.8);
+        color: #d8ffe4;
+        font-size: 13px;
+        font-weight: 700;
+        z-index: 25;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease, transform 0.25s ease;
+      }
+      #toast.show { opacity: 1; transform: translate(-50%, 0); }
+      #ver {
+        position: fixed;
+        left: 10px;
+        bottom: 8px;
+        font-size: 11px;
+        letter-spacing: 1px;
+        color: #fff8e6;
+        opacity: 0.4;
+        z-index: 6;
+        pointer-events: none;
+      }
+      #powers {
+        display: flex;
+        gap: 6px;
+        margin-top: 5px;
+        flex-wrap: wrap;
+      }
+      #powers:empty { display: none; }
+      #powers .pw {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 7px 3px 5px;
+        border-radius: 10px;
+        background: rgba(18, 12, 4, 0.45);
+        border: 1px solid rgba(240, 192, 96, 0.45);
+        font-size: 11px;
+        font-weight: 800;
+        color: #fff3d6;
+        line-height: 1;
+      }
+      #powers .pw img {
+        width: 18px;
+        height: 18px;
+        display: block;
+        border-radius: 4px;
+      }
+      #powers .pw.magnet { border-color: rgba(98, 200, 255, 0.85); box-shadow: 0 0 10px rgba(98, 200, 255, 0.35); }
+      #powers .pw.shield { border-color: rgba(255, 207, 106, 0.9); box-shadow: 0 0 10px rgba(255, 207, 106, 0.35); }
+      #powers .pw b { font-size: 11px; min-width: 10px; text-align: center; }
+      #powers .bar {
+        width: 30px;
+        height: 4px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.22);
+        overflow: hidden;
+      }
+      #powers .bar i {
+        display: block;
+        height: 100%;
+        background: #fff0c4;
+        border-radius: 3px;
+        transition: width 0.2s linear;
+      }
+      #coins .mult {
+        display: inline-block;
+        margin-inline-start: 6px;
+        font-weight: 800;
+        font-size: 1.35em;
+        letter-spacing: 0.5px;
+      }
+      #coins.hot {
+        color: #ffd978;
+        text-shadow: 0 0 10px rgba(255, 196, 84, 0.85);
+      }
+      #asset-status {
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 14px;
+        max-width: 92vw;
+        padding: 8px 14px;
+        border-radius: 10px;
+        background: rgba(120, 30, 20, 0.9);
+        border: 1px solid #f0c060;
+        color: #fff3d6;
+        font-size: 13px;
+        text-align: center;
+        z-index: 20;
+        display: none;
+      }
+      #asset-status.show { display: block; }
+
+      #fatal {
+        position: fixed;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 30px;
+        background: #122a52;
+        z-index: 99;
+        font-size: 16px;
+        line-height: 1.8;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+
+    <div id="hud">
+      <div class="stat" id="score-wrap">
+        <div class="label">النقاط</div>
+        <div class="value" id="score">0</div>
+        <div class="sub" id="speed">0 كم/س</div>
+        <div class="sub" id="coins">🪙 0</div>
+        <div id="mission"></div>
+        <div id="powers"></div>
+      </div>
+      <div class="controls">
+        <button id="pause" class="hbtn" aria-label="pause">⏸</button>
+        <button id="mute" class="hbtn" aria-label="sound">🔊</button>
+        <button id="gear" class="hbtn" aria-label="settings">⚙</button>
+      </div>
+      <div class="stat" id="best-wrap">
+        <div class="label">أفضل</div>
+        <div class="value" id="best">0</div>
+      </div>
+    </div>
+
+    <div id="overlay" class="show">
+      <div id="overlay-title"></div>
+      <div id="overlay-body"></div>
+    </div>
+
+    <div id="pause-panel" class="panel">
+      <div class="panel-title">إيقاف مؤقت</div>
+      <button id="resume" class="hbtn wide">استئناف</button>
+    </div>
+
+    <div id="settings" class="panel">
+      <div class="panel-title">الإعدادات</div>
+      <label class="row"><span>الصوت</span><input id="vol" type="range" min="0" max="100" step="5" value="80"><b id="volv">80</b></label>
+      <label class="row"><span>حساسية اللمس</span><input id="sens" type="range" min="0" max="100" step="5" value="50"><b id="sensv">50</b></label>
+      <label class="row"><span>الاهتزاز</span><input id="hap" type="checkbox" checked></label>
+      <button id="settings-close" class="hbtn wide">تم</button>
+    </div>
+
+    <div id="toast"></div>
+
+    <div id="ver"></div>
+    <div id="asset-status"></div>
+
+    <div id="fatal">
+      <div>
+        <div style="font-size: 22px; color: #f7d97a; margin-bottom: 10px;">المتصفح مش شغال 3D</div>
+        <div>اللعبة محتاجة WebGL. جرّب تحديث المتصفح أو تشغيل نسخة الويندوز.</div>
+      </div>
+    </div>
+
+    <script>
+      if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('touch');
+    </script>
+    <script src="./assets.js"></script>
+    <script src="./game.js"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js').catch(function () {});
+        });
+      }
+    </script>
+  </body>
+</html>
