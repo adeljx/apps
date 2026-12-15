@@ -1,5 +1,5 @@
 /* 3D CAT RUN - app shell cache so the game opens offline */
-const CACHE = 'cat-run-1.3.2';
+const CACHE = 'cat-run-1.3.7';
 const SHELL = [
   './',
   './index.html',
